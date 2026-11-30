@@ -1,15 +1,39 @@
 import Fastify from 'fastify';
+import swagger from '@fastify/swagger';
+import swaggerUI from '@fastify/swagger-ui';
+import { resolve } from 'node:path';
+
 import { pool } from './config/database';
 import { ZodError } from 'zod';
 import { AppError } from './errors/app-error';
 import { motoristasRoutes } from './routes/motoristas.routes';
 import { veiculosRoutes } from './routes/veiculos.routes';
 import { entregasRoutes } from './routes/entregas.routes';
+import { cepRoutes } from './routes/cep.routes';
 
 export const app = Fastify({
   logger: true
 });
 
+// Documentação Swagger
+app.register(swagger, {
+  mode: 'static',
+  specification: {
+    path: resolve(process.cwd(), 'docs/openapi.json'),
+    baseDir: resolve(process.cwd(), 'docs')
+  }
+});
+
+app.register(swaggerUI, {
+  routePrefix: '/docs',
+  uiConfig: {
+    docExpansion: 'list',
+    deepLinking: true,
+    displayRequestDuration: true
+  }
+});
+
+// Verificação do banco de dados
 app.get('/health/database', async (request, reply) => {
   try {
     await pool.query('SELECT 1');
@@ -28,10 +52,13 @@ app.get('/health/database', async (request, reply) => {
   }
 });
 
+// Rotas da API
 app.register(motoristasRoutes);
 app.register(veiculosRoutes);
 app.register(entregasRoutes);
+app.register(cepRoutes);
 
+// Tratamento de erros
 app.setErrorHandler((error, request, reply) => {
   if (error instanceof ZodError) {
     return reply.status(400).send({
@@ -50,6 +77,7 @@ app.setErrorHandler((error, request, reply) => {
       message: error.message
     });
   }
+
   request.log.error(error);
 
   return reply.status(500).send({
