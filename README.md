@@ -371,3 +371,10 @@ As rotas de listagem utilizam os seguintes parâmetros:
 - Testes e validações.
 - Organização dos Pull Requests.
 - Preparação da entrega final.
+
+## Evidências e exemplos de execução
+
+As chamadas da API e suas respectivas respostas estão
+disponíveis na documentação abaixo:
+
+[Consultar exemplos de requisições e respostas](docs/exemplos-api.md)
