@@ -1,380 +1,98 @@
-# LogiTrack API
+# LogiTrack API — Java
 
-API RESTful para gerenciamento de motoristas, veículos e entregas, desenvolvida para a avaliação E2.
+API REST de logística e transporte, migrada de TypeScript/Fastify para Java 21 e Spring Boot. O banco continua sendo PostgreSQL, com as tabelas e relacionamentos originais.
 
-## Tecnologias utilizadas
+## Tecnologias e arquitetura
 
-- Node.js
-- TypeScript
-- Fastify
-- PostgreSQL
-- Zod
-- Docker
-- Docker Compose
-- Git e GitHub
-
-## Descrição do problema
-
-Uma empresa de entregas precisa organizar os dados de seus motoristas, veículos e entregas. Sem um sistema, fica difícil controlar essas informações e acompanhar a situação das entregas.
-
-## Solução proposta
-
-Desenvolver uma API RESTful integrada ao PostgreSQL, permitindo cadastrar, consultar, atualizar e excluir motoristas, veículos e entregas, com validações e regras de negócio.
-
-## Estrutura do projeto
-
-- `src/config` — Configuração do banco de dados.
-- `src/controllers` — Controle das requisições HTTP.
-- `src/services` — Regras de negócio.
-- `src/repositories` — Acesso ao banco de dados.
-- `src/routes` — Definição dos endpoints.
-- `src/dtos` — Objetos de transferência e validação dos dados.
-- `src/errors` — Tratamento de erros.
-- `database` — Scripts SQL.
-- `docs` — Documentação do projeto.
-
-## Arquitetura
-
-A aplicação utiliza uma arquitetura em camadas:
-
-Routes → Controller → Service → Repository → PostgreSQL
-
-Essa organização facilita a manutenção, a separação das responsabilidades e os testes da aplicação.
-
-## Entidades do sistema
-
-### Motorista
-
-- id: Identificador do motorista (PK).
-- nome: Nome do motorista.
-- cpf: CPF do motorista.
-- cnh: Número da CNH.
-- telefone: Telefone de contato.
-
-### Veículo
-
-- id: Identificador do veículo (PK).
-- placa: Placa do veículo.
-- modelo: Modelo do veículo.
-- capacidade_kg: Capacidade de carga em quilos.
-- ano: Ano do veículo.
-
-### Entrega
-
-- id: Identificador da entrega (PK).
-- descricao: Descrição da entrega.
-- endereco_destino: Endereço de destino.
-- data_entrega: Data da entrega.
-- status: Situação da entrega.
-- motorista_id: Identificador do motorista (FK).
-- veiculo_id: Identificador do veículo (FK).
-
-## Relacionamentos
-
-- Motorista 1:N Entrega.
-- Veículo 1:N Entrega.
-- Um motorista pode realizar várias entregas.
-- Um veículo pode ser utilizado em várias entregas.
-- Cada entrega está vinculada a um motorista e um veículo.
-
-## Diagrama UML
-
-![Diagrama UML](docs/uml.png)
+Java 21, Spring Boot, Spring Data JPA, Jakarta Validation, PostgreSQL, Maven, Docker Compose e Springdoc OpenAPI. Fluxo: Controller → Service → Repository → PostgreSQL. Para preservar as pastas do repositório original, o `pom.xml` define `src` como diretório dos fontes Java. A configuração fica em `src/main/resources`; os testes, em `src/test/java`.
 
 ## Como executar
 
-### Pré-requisitos
+Configure `.env` a partir de `.env.example` (não versione a senha). Com Docker Desktop aberto:
 
-- Node.js
-- Docker Desktop
-- Git
-
-### Configuração do ambiente
-
-Copiar o arquivo `.env.example` para `.env` e configurar as variáveis de ambiente, principalmente a senha do PostgreSQL.
-
-### Instalar dependências
-
-```bash
-npm install
-```
-
-### Executar com Docker Compose
-
-```bash
+```sh
+mvn clean package -DskipTests
+docker compose up -d postgres
+docker compose exec postgres psql -U postgres -d logitrack -c "ALTER TABLE entrega ADD COLUMN IF NOT EXISTS cep VARCHAR(8);"
 docker compose up -d --build
 ```
 
-### Verificar os containers
+O comando ALTER é necessário para volumes antigos que ainda não possuam a coluna CEP; use o usuário e banco configurados no seu ambiente se forem diferentes dos padrões. Não execute `docker compose down -v` se quiser manter os dados.
 
-```bash
-docker compose ps
-```
+- API: http://localhost:3333
+- Swagger: http://localhost:3333/docs
+- OpenAPI: http://localhost:3333/v3/api-docs
+- Health check: `GET /health/database`
+- Testes automatizados: `mvn test`
 
-### Compilar o projeto
+## Endpoints
 
-```bash
-npm run build
-```
+| Método | Motoristas | Veículos | Entregas |
+|---|---|---|---|
+| GET | /motoristas | /veiculos | /entregas |
+| GET | /motoristas/{id} | /veiculos/{id} | /entregas/{id} |
+| POST | /motoristas | /veiculos | /entregas |
+| PUT | /motoristas/{id} | /veiculos/{id} | /entregas/{id} |
+| DELETE | /motoristas/{id} | /veiculos/{id} | /entregas/{id} |
 
-### Encerrar os containers
+Consulta de endereço: `GET /cep/{cep}`.
 
-```bash
-docker compose down
-```
+Listagens: `page` (a partir de 1), `limit` (1–100), `sortBy`, `order` (`asc` ou `desc`).
 
-A API estará disponível em:
+| Entidade | Filtros | Campos de ordenação |
+|---|---|---|
+| Motorista | nome | id, nome |
+| Veículo | placa, modelo | id, placa, modelo, capacidade_kg, ano |
+| Entrega | status, motorista_id, veiculo_id | id, status, data_entrega |
 
-http://localhost:3333
+## Modelagem
 
-## Verificação da conexão com o banco
-
-GET /health/database
-
-Resposta esperada:
-
-```json
-{
-  "status": "ok",
-  "message": "PostgreSQL conectado com sucesso!"
-}
-```
-
-## Endpoints de Motoristas
-
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| GET | /motoristas | Listar motoristas |
-| GET | /motoristas/:id | Buscar motorista |
-| POST | /motoristas | Cadastrar motorista |
-| PUT | /motoristas/:id | Atualizar motorista |
-| DELETE | /motoristas/:id | Excluir motorista |
-
-### Exemplo de cadastro — DTO
-
-```json
-{
-  "nome": "Motorista Teste",
-  "cpf": "12345678901",
-  "cnh": "12345678901",
-  "telefone": "48999999999"
-}
-```
-
-### Validações
-
-- Nome obrigatório.
-- CPF com 11 dígitos.
-- CNH obrigatória.
-- CPF e CNH não podem ser duplicados.
-- Motoristas com entregas vinculadas não podem ser excluídos.
-
-### Filtros e ordenação
-
-```http
-GET /motoristas?page=1&limit=10
-GET /motoristas?nome=Teste
-GET /motoristas?sortBy=nome&order=asc
-```
-
-## Endpoints de Veículos
-
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| GET | /veiculos | Listar veículos |
-| GET | /veiculos/:id | Buscar veículo |
-| POST | /veiculos | Cadastrar veículo |
-| PUT | /veiculos/:id | Atualizar veículo |
-| DELETE | /veiculos/:id | Excluir veículo |
-
-### Exemplo de cadastro — DTO
-
-```json
-{
-  "placa": "ABC1D23",
-  "modelo": "Volkswagen Gol G6",
-  "capacidade_kg": 500,
-  "ano": 2013
-}
-```
-
-### Validações
-
-- Placa obrigatória e única.
-- Aceita placas antigas e padrão Mercosul.
-- Exemplos: ABC1234 e ABC1D23.
-- Modelo obrigatório.
-- Capacidade de carga positiva.
-- Ano entre 1900 e 2100.
-- Veículos com entregas vinculadas não podem ser excluídos.
-
-### Filtros e ordenação
-
-```http
-GET /veiculos?page=1&limit=10
-GET /veiculos?modelo=Gol
-GET /veiculos?placa=ABC1D23
-GET /veiculos?sortBy=ano&order=desc
-```
-
-## Endpoints de Entregas
-
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| GET | /entregas | Listar entregas |
-| GET | /entregas/:id | Buscar entrega |
-| POST | /entregas | Cadastrar entrega |
-| PUT | /entregas/:id | Atualizar entrega |
-| DELETE | /entregas/:id | Excluir entrega |
-
-### Exemplo de cadastro — DTO
-
-```json
-{
-  "descricao": "Entrega de mercadorias",
-  "endereco_destino": "Criciuma SC",
-  "data_entrega": "2026-11-30",
-  "status": "PENDENTE",
-  "motorista_id": 1,
-  "veiculo_id": 1
-}
-```
-
-### Status permitidos
-
-- PENDENTE
-- EM_TRANSITO
-- ENTREGUE
-- CANCELADA
-
-### Validações
-
-- Descrição obrigatória.
-- Endereço de destino obrigatório.
-- Data válida no formato YYYY-MM-DD, quando informada.
-- Status pertencente aos valores permitidos.
-- Motorista e veículo devem existir no banco.
-- Os relacionamentos são protegidos pelas chaves estrangeiras.
-- O status padrão é PENDENTE.
-
-### Filtros e ordenação
-
-```http
-GET /entregas?page=1&limit=10
-GET /entregas?status=PENDENTE
-GET /entregas?motorista_id=1
-GET /entregas?veiculo_id=1
-GET /entregas?sortBy=data_entrega&order=desc
-```
-
-## Paginação
-
-As rotas de listagem utilizam os seguintes parâmetros:
-
-- page: Número da página, começando em 1.
-- limit: Quantidade de registros por página, entre 1 e 100.
-- sortBy: Campo utilizado para ordenação.
-- order: Ordem crescente (asc) ou decrescente (desc).
-
-### Campos disponíveis para ordenação
-
-| Entidade | Campos |
-|----------|--------|
-| Motoristas | id, nome |
-| Veículos | id, placa, modelo, capacidade_kg, ano |
-| Entregas | id, data_entrega, status |
-
-### Exemplo de resposta paginada
-
-```json
-{
-  "data": [
-    {
-      "id": 1,
-      "descricao": "Entrega Teste",
-      "endereco_destino": "Endereco Teste",
-      "data_entrega": null,
-      "status": "PENDENTE",
-      "motorista_id": 1,
-      "veiculo_id": 1
+```mermaid
+erDiagram
+    MOTORISTA ||--o{ ENTREGA : realiza
+    VEICULO ||--o{ ENTREGA : transporta
+    MOTORISTA {
+        int id PK
+        string nome
+        string cpf UK
+        string cnh UK
+        string telefone
     }
-  ],
-  "pagination": {
-    "page": 1,
-    "limit": 10,
-    "total": 1,
-    "totalPages": 1
-  }
-}
+    VEICULO {
+        int id PK
+        string placa UK
+        string modelo
+        decimal capacidade_kg
+        int ano
+    }
+    ENTREGA {
+        int id PK
+        string descricao
+        string endereco_destino
+        string cep
+        date data_entrega
+        string status
+        int motorista_id FK
+        int veiculo_id FK
+    }
 ```
 
-## Códigos HTTP
+## Carta-desafio — integração externa com fallback
 
-| Código | Descrição |
-|--------|-----------|
-| 200 | Operação realizada com sucesso |
-| 201 | Registro criado com sucesso |
-| 204 | Registro excluído com sucesso |
-| 400 | Dados de entrada inválidos |
-| 404 | Registro não encontrado |
-| 409 | Conflito ou violação de integridade referencial |
-| 422 | Violação de regra de negócio |
-| 500 | Erro interno do servidor |
-| 503 | Banco de dados indisponível |
+Issue original: [#8](https://github.com/1eduardosm/logitrack-api/issues/8). Implementação original TypeScript: [PR #9](https://github.com/1eduardosm/logitrack-api/pull/9).
 
-## Testes realizados
+Como operador de uma transportadora, quero completar o endereço a partir do CEP para reduzir erros de digitação sem impedir o cadastro quando o serviço externo falhar.
 
-- Testes do CRUD de Veículos.
-- Testes dos cinco endpoints HTTP de Entregas.
-- Validação de registros duplicados em Veículos.
-- Testes de paginação, filtros e ordenação de Veículos.
-- Testes de integridade referencial de Veículos.
-- Conexão com PostgreSQL.
-- Execução dos containers pelo Docker Compose.
-- Compilação TypeScript sem erros.
+O `POST /entregas` consulta o ViaCEP quando o CEP é informado. A chamada usa o HttpClient nativo do Java, limite de dois segundos e validação do HTTP/JSON e do endereço. Em caso de falha, utiliza o endereço manual. O `GET /entregas/{id}` devolve o endereço persistido; o `PUT` permite corrigir o endereço sem consultar novamente o ViaCEP. A URL externa é configurável por `VIACEP_BASE_URL`.
 
-### Resultado dos testes HTTP de Entregas
+## Validações e respostas
 
-| Operação | Resultado |
-|----------|-----------|
-| Listar entregas | 200 OK |
-| Buscar por ID | 200 OK |
-| Cadastrar entrega | 201 Created |
-| Atualizar entrega | 200 OK |
-| Excluir entrega | 204 No Content |
+CPF com 11 dígitos e dígitos verificadores válidos; placa antiga ou Mercosul, normalizada em maiúsculas; capacidade positiva; ano 1900–2100; chaves estrangeiras válidas; CEP opcional de 8 dígitos; status PENDENTE, EM_TRANSITO, ENTREGUE ou CANCELADA. O banco protege exclusões de registros vinculados.
 
-## Integrantes e Responsabilidades
+HTTP: 200 consulta/atualização, 201 cadastro, 204 exclusão, 400 entrada inválida, 404 inexistente, 409 conflito, 422 regra de negócio, 500 erro inesperado e 503 banco indisponível na rota de saúde.
 
-### Eduardo Samuel Barbosa de Moraes
+Consulte [exemplos Java](docs/exemplos-java.md). Os exemplos representam respostas esperadas, não testes executados. Registre evidências reais após rodar a aplicação.
 
-- Configuração inicial do projeto.
-- Configuração do PostgreSQL e Docker Compose.
-- Desenvolvimento do CRUD de Motoristas.
-- Implementação do tratamento global de erros.
-- Desenvolvimento da implementação final de Entregas.
-- Ajustes na validação de placas.
+## Integrantes
 
-### Arthur Marcelino Maciel
-
-- Modelagem das entidades.
-- Elaboração do diagrama UML.
-- Desenvolvimento do CRUD de Veículos.
-- Implementação das regras de negócio de Veículos.
-- Desenvolvimento e testes de uma implementação inicial de Entregas.
-- Revisão e testes da implementação final de Entregas.
-- Documentação do projeto.
-
-### Responsabilidades compartilhadas
-
-- Integração dos módulos.
-- Revisão de código.
-- Testes e validações.
-- Organização dos Pull Requests.
-- Preparação da entrega final.
-
-## Evidências e exemplos de execução
-
-As chamadas da API e suas respectivas respostas estão
-disponíveis na documentação abaixo:
-
-[Consultar exemplos de requisições e respostas](docs/exemplos-api.md)
+Arthur Marcelino Maciel e Eduardo Samuel Barbosa de Moraes.
