@@ -51,8 +51,21 @@ public class EntregaService {
     }
 
     public EntregaDTO.Response create(EntregaDTO d) {
-        String endereco = cep.consultarCep(d.cep());
-        return save(new Entrega(), d, endereco == null ? d.enderecoDestino() : endereco);
+    String endereco = null;
+
+        if (d.cep() != null && !d.cep().isBlank()) {
+           endereco = cep.consultarCep(d.cep());
+        }
+
+        if (endereco == null || endereco.isBlank()) {
+            endereco = d.enderecoDestino();
+        }
+
+        if (endereco == null || endereco.isBlank()) {
+            throw new AppError(400, "Informe um CEP válido ou um endereço manual");
+        }
+
+        return save(new Entrega(), d, endereco);
     }
 
     public EntregaDTO.Response update(Integer id, EntregaDTO d) {
@@ -60,6 +73,9 @@ public class EntregaService {
     }
 
     private EntregaDTO.Response save(Entrega e, EntregaDTO d, String endereco) {
+        if (endereco == null || endereco.isBlank()) {
+           throw new AppError(400, "Endereço de destino obrigatório");
+        }
         e.setMotorista(motoristas.findById(d.motoristaId())
                 .orElseThrow(() -> new AppError(409, "Motorista ou veículo não encontrado")));
         e.setVeiculo(veiculos.findById(d.veiculoId())
