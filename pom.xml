@@ -12,10 +12,14 @@
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
   </dependencies>
   <build>
-    <sourceDirectory>src</sourceDirectory>
-    <plugins>
-      <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><configuration><excludes><exclude>main/**</exclude><exclude>test/**</exclude></excludes></configuration></plugin>
-      <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId><configuration><mainClass>config.LogitrackApplication</mainClass></configuration></plugin>
-    </plugins>
-  </build>
+  <plugins>
+    <plugin>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-maven-plugin</artifactId>
+      <configuration>
+        <mainClass>config.LogitrackApplication</mainClass>
+      </configuration>
+    </plugin>
+  </plugins>
+</build>
 </project>

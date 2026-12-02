@@ -6,7 +6,7 @@ import entities.Entrega;
 import entities.StatusEntrega;
 
 public record EntregaDTO(@NotBlank @Size(min = 3, max = 255) String descricao,
-        @NotBlank @Size(min = 3, max = 255) String enderecoDestino,
+        @Size(max = 255) String enderecoDestino,
         @Pattern(regexp = "[0-9]{8}", message = "CEP deve conter 8 dígitos") String cep,
         LocalDate dataEntrega, StatusEntrega status,
         @NotNull @Positive Integer motoristaId, @NotNull @Positive Integer veiculoId) {
