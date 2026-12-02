@@ -16,7 +16,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-
   backend:
     build: .
     restart: unless-stopped
@@ -30,12 +29,8 @@ services:
       DB_NAME: ${DB_NAME:-logitrack}
       PORT: 3333
       VIACEP_BASE_URL: ${VIACEP_BASE_URL:-https://viacep.com.br}
-    volumes:
-      - .:/app
-      - /app/node_modules
     depends_on:
       postgres:
         condition: service_healthy
-
 volumes:
   postgres_data:
